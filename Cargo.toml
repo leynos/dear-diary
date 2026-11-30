@@ -62,7 +62,7 @@ assert_cmd = "2.1"
 dotenvy = "0.15"
 insta = { version = "1.46", features = ["json", "redactions"] }
 mockall = "0.15"
-rstest = "0.28"
+rstest = "0.29"
 rstest-bdd = "0.6"
 tempfile = "3.24"
 
