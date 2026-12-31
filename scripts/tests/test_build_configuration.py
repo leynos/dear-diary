@@ -362,6 +362,44 @@ def linker_workflow(inputs: str, extra_steps: str = "") -> str:
     )
 
 
+PINNED = "0123456789abcdef0123456789abcdef01234567"
+
+
+def action_workflow(*refs: str) -> str:
+    """Return a one-job workflow with a `generate-coverage` step per ref."""
+    steps = "".join(
+        "      - uses: leynos/shared-actions/.github/actions/generate-coverage@"
+        f"{ref}\n"
+        for ref in refs
+    )
+    return f"jobs:\n  build-test:\n    steps:\n      - run: make\n{steps}"
+
+
+def test_pin_helper_accepts_any_full_commit_sha() -> None:
+    """Every reference at a 40-hex commit passes, whichever commit it is."""
+    workflow = action_workflow(PINNED, "f" * 40)
+
+    assert_pinned_to_a_commit(workflow, "generate-coverage")
+
+
+@pytest.mark.parametrize(
+    "refs",
+    [
+        pytest.param((), id="absent"),
+        pytest.param(("v4",), id="tag"),
+        pytest.param(("main",), id="branch"),
+        pytest.param((PINNED[:12],), id="short-sha"),
+        pytest.param((PINNED, "v4"), id="one-unpinned-beside-a-pinned-one"),
+    ],
+)
+def test_pin_helper_rejects_a_missing_or_unpinned_action(
+    refs: tuple[str, ...],
+) -> None:
+    """An absent action, or any reference short of a full commit, fails."""
+    with pytest.raises(AssertionError):
+        assert_pinned_to_a_commit(action_workflow(*refs), "generate-coverage")
+
+
 def test_linker_helper_accepts_both_inputs() -> None:
     """A pinned step with both inputs and no hand install passes."""
     assert_linkers_come_from_setup_rust(linker_workflow(BOTH_INPUTS))
