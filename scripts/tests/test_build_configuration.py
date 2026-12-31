@@ -73,10 +73,28 @@ def workflow_steps(workflow: str) -> list[dict[str, object]]:
 def assert_pinned_to_a_commit(workflow: str, action: str) -> None:
     """Assert `workflow` uses the shared `action`, only ever at a full commit SHA.
 
+    Parameters
+    ----------
+    workflow
+        Workflow document as YAML text.
+    action
+        Name of the action under `leynos/shared-actions/.github/actions`.
+
     Raises
     ------
     AssertionError
         If the action is absent or any reference to it is not a 40-hex commit.
+
+    Examples
+    --------
+    >>> pinned = action_workflow("0" * 40)
+    >>> assert_pinned_to_a_commit(pinned, "generate-coverage")
+    >>> assert_pinned_to_a_commit(
+    ...     action_workflow("v4"), "generate-coverage"
+    ... )  # doctest: +ELLIPSIS
+    Traceback (most recent call last):
+    ...
+    AssertionError: generate-coverage must be pinned to a full commit SHA, ...
     """
     prefix = f"leynos/shared-actions/.github/actions/{action}@"
     refs = [
