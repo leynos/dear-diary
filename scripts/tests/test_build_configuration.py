@@ -277,7 +277,13 @@ def test_ci_installs_mold_through_setup_rust_and_carves_out_coverage() -> None:
     """Verify CI installs mold via setup-rust and keeps coverage off the flags."""
     workflow = load_text(CI_WORKFLOW)
 
-    assert re.search(r"/generate-coverage@[0-9a-f]{40}\b", workflow)
+    assert any(
+        re.fullmatch(
+            r"leynos/shared-actions/\.github/actions/generate-coverage@[0-9a-f]{40}",
+            str(step.get("uses")),
+        )
+        for step in workflow_steps(workflow)
+    )
     assert "run: make test-scripts" in workflow
     assert_linkers_come_from_setup_rust(workflow)
     coverage_step = named_workflow_step(workflow, "Test and Measure Coverage")
@@ -293,7 +299,13 @@ def test_release_workflow_installs_linker_tools_through_setup_rust() -> None:
     """Verify release builds have the Linux linker prerequisites available."""
     workflow = load_text(RELEASE_WORKFLOW)
 
-    assert re.search(r"/stage-release-artefacts@[0-9a-f]{40}\b", workflow)
+    assert any(
+        re.fullmatch(
+            r"leynos/shared-actions/\.github/actions/stage-release-artefacts@[0-9a-f]{40}",
+            str(step.get("uses")),
+        )
+        for step in workflow_steps(workflow)
+    )
     assert f"cargo_{'bin' 'stall'}_archive" not in workflow
     assert_linkers_come_from_setup_rust(workflow)
     staging_step = named_workflow_step(workflow, "Stage release artefacts")
