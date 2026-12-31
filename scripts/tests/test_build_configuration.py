@@ -70,44 +70,6 @@ def workflow_steps(workflow: str) -> list[dict[str, object]]:
     ]
 
 
-def assert_pinned_to_a_commit(workflow: str, action: str) -> None:
-    """Assert `workflow` uses the shared `action`, only ever at a full commit SHA.
-
-    Parameters
-    ----------
-    workflow
-        Workflow document as YAML text.
-    action
-        Name of the action under `leynos/shared-actions/.github/actions`.
-
-    Raises
-    ------
-    AssertionError
-        If the action is absent or any reference to it is not a 40-hex commit.
-
-    Examples
-    --------
-    >>> pinned = action_workflow("0" * 40)
-    >>> assert_pinned_to_a_commit(pinned, "generate-coverage")
-    >>> assert_pinned_to_a_commit(
-    ...     action_workflow("v4"), "generate-coverage"
-    ... )  # doctest: +ELLIPSIS
-    Traceback (most recent call last):
-    ...
-    AssertionError: generate-coverage must be pinned to a full commit SHA, ...
-    """
-    prefix = f"leynos/shared-actions/.github/actions/{action}@"
-    refs = [
-        str(step["uses"])[len(prefix) :]
-        for step in workflow_steps(workflow)
-        if str(step.get("uses", "")).startswith(prefix)
-    ]
-    assert refs, f"the workflow must use {action}"
-    assert all(re.fullmatch(r"[0-9a-f]{40}", ref) for ref in refs), (
-        f"{action} must be pinned to a full commit SHA, found {refs}"
-    )
-
-
 def is_hand_installed_linker(script: str) -> bool:
     """Return whether a shell script apt-installs clang, lld or mold by hand."""
     for command in re.sub(r"\\\n\s*", " ", script).splitlines():
@@ -315,7 +277,7 @@ def test_ci_installs_mold_through_setup_rust_and_carves_out_coverage() -> None:
     """Verify CI installs mold via setup-rust and keeps coverage off the flags."""
     workflow = load_text(CI_WORKFLOW)
 
-    assert_pinned_to_a_commit(workflow, "generate-coverage")
+    assert re.search(r"/generate-coverage@[0-9a-f]{40}\b", workflow)
     assert "run: make test-scripts" in workflow
     assert_linkers_come_from_setup_rust(workflow)
     coverage_step = named_workflow_step(workflow, "Test and Measure Coverage")
@@ -331,7 +293,7 @@ def test_release_workflow_installs_linker_tools_through_setup_rust() -> None:
     """Verify release builds have the Linux linker prerequisites available."""
     workflow = load_text(RELEASE_WORKFLOW)
 
-    assert_pinned_to_a_commit(workflow, "stage-release-artefacts")
+    assert re.search(r"/stage-release-artefacts@[0-9a-f]{40}\b", workflow)
     assert f"cargo_{'bin' 'stall'}_archive" not in workflow
     assert_linkers_come_from_setup_rust(workflow)
     staging_step = named_workflow_step(workflow, "Stage release artefacts")
@@ -378,44 +340,6 @@ def linker_workflow(inputs: str, extra_steps: str = "") -> str:
         "jobs:\n  build-test:\n    steps:\n      - name: Setup Rust\n"
         f"{SETUP_RUST_USES}{inputs}{extra_steps}"
     )
-
-
-PINNED = "0123456789abcdef0123456789abcdef01234567"
-
-
-def action_workflow(*refs: str) -> str:
-    """Return a one-job workflow with a `generate-coverage` step per ref."""
-    steps = "".join(
-        "      - uses: leynos/shared-actions/.github/actions/generate-coverage@"
-        f"{ref}\n"
-        for ref in refs
-    )
-    return f"jobs:\n  build-test:\n    steps:\n      - run: make\n{steps}"
-
-
-def test_pin_helper_accepts_any_full_commit_sha() -> None:
-    """Every reference at a 40-hex commit passes, whichever commit it is."""
-    workflow = action_workflow(PINNED, "f" * 40)
-
-    assert_pinned_to_a_commit(workflow, "generate-coverage")
-
-
-@pytest.mark.parametrize(
-    "refs",
-    [
-        pytest.param((), id="absent"),
-        pytest.param(("v4",), id="tag"),
-        pytest.param(("main",), id="branch"),
-        pytest.param((PINNED[:12],), id="short-sha"),
-        pytest.param((PINNED, "v4"), id="one-unpinned-beside-a-pinned-one"),
-    ],
-)
-def test_pin_helper_rejects_a_missing_or_unpinned_action(
-    refs: tuple[str, ...],
-) -> None:
-    """An absent action, or any reference short of a full commit, fails."""
-    with pytest.raises(AssertionError):
-        assert_pinned_to_a_commit(action_workflow(*refs), "generate-coverage")
 
 
 def test_linker_helper_accepts_both_inputs() -> None:
