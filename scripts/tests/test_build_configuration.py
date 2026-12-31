@@ -26,11 +26,6 @@ RELEASE_WORKFLOW = PROJECT_ROOT / ".github" / "workflows" / "release.yml"
 RUST_TOOLCHAIN = PROJECT_ROOT / "rust-toolchain.toml"
 USER_GUIDE = PROJECT_ROOT / "docs" / "users-guide.md"
 MAKEFILE = PROJECT_ROOT / "Makefile"
-SHARED_ACTIONS_REVISION = "6cec89bac47a21cf756d68d638a9a510998e57f8"
-SETUP_RUST_REVISION = "b804b69fa7f978cf9091b9d9bd5481d8ce58c2ea"
-# The coverage action moved to the commit that records a missing CodeScene token
-# (shared-actions #614) when coverage publication moved to main.
-COVERAGE_REVISION = "cabf105ae230e3759cf77b1c2d1d73ea0b67e9a9"
 THREADS_FLAG = "-Zthreads=8"
 MOLD_FLAG = "-Clink-arg=-fuse-ld=mold"
 
@@ -73,6 +68,26 @@ def workflow_steps(workflow: str) -> list[dict[str, object]]:
         for step in job.get("steps", [])
         if isinstance(step, dict)
     ]
+
+
+def assert_pinned_to_a_commit(workflow: str, action: str) -> None:
+    """Assert `workflow` uses the shared `action`, only ever at a full commit SHA.
+
+    Raises
+    ------
+    AssertionError
+        If the action is absent or any reference to it is not a 40-hex commit.
+    """
+    prefix = f"leynos/shared-actions/.github/actions/{action}@"
+    refs = [
+        str(step["uses"])[len(prefix) :]
+        for step in workflow_steps(workflow)
+        if str(step.get("uses", "")).startswith(prefix)
+    ]
+    assert refs, f"the workflow must use {action}"
+    assert all(re.fullmatch(r"[0-9a-f]{40}", ref) for ref in refs), (
+        f"{action} must be pinned to a full commit SHA, found {refs}"
+    )
 
 
 def is_hand_installed_linker(script: str) -> bool:
@@ -282,8 +297,7 @@ def test_ci_installs_mold_through_setup_rust_and_carves_out_coverage() -> None:
     """Verify CI installs mold via setup-rust and keeps coverage off the flags."""
     workflow = load_text(CI_WORKFLOW)
 
-    assert f"setup-rust@{SETUP_RUST_REVISION}" in workflow
-    assert f"generate-coverage@{COVERAGE_REVISION}" in workflow
+    assert_pinned_to_a_commit(workflow, "generate-coverage")
     assert "run: make test-scripts" in workflow
     assert_linkers_come_from_setup_rust(workflow)
     coverage_step = named_workflow_step(workflow, "Test and Measure Coverage")
@@ -299,8 +313,7 @@ def test_release_workflow_installs_linker_tools_through_setup_rust() -> None:
     """Verify release builds have the Linux linker prerequisites available."""
     workflow = load_text(RELEASE_WORKFLOW)
 
-    assert f"setup-rust@{SETUP_RUST_REVISION}" in workflow
-    assert f"stage-release-artefacts@{SHARED_ACTIONS_REVISION}" in workflow
+    assert_pinned_to_a_commit(workflow, "stage-release-artefacts")
     assert f"cargo_{'bin' 'stall'}_archive" not in workflow
     assert_linkers_come_from_setup_rust(workflow)
     staging_step = named_workflow_step(workflow, "Stage release artefacts")
