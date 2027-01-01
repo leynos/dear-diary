@@ -79,7 +79,7 @@ def test_the_tool_is_pinned_and_run_through_uv() -> None:
     """An unpinned tool could change the verdict with no repository change."""
     assert _variable("INTERROGATE_VERSION") == "1.7.0"
     command = _variable("INTERROGATE")
-    assert "tool run" in command
+    assert "$(UV_GATE) tool " in command
     assert "--from 'interrogate==$(INTERROGATE_VERSION)'" in command
 
 
