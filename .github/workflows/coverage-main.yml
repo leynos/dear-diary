@@ -55,13 +55,13 @@ jobs:
         with:
           persist-credentials: false
       - name: Setup Rust
-        uses: leynos/shared-actions/.github/actions/setup-rust@20f4777cfc7619634408ce15b3761ec1f244d7ef
+        uses: leynos/shared-actions/.github/actions/setup-rust@3e21549e6c0408ab39c692fd46ab25e14cbc5071
         with:
           expect-cache: any
           install-mold: 'true'
           install-clang-lld: 'true'
       - name: Test and Measure Coverage
-        uses: leynos/shared-actions/.github/actions/generate-coverage@20f4777cfc7619634408ce15b3761ec1f244d7ef
+        uses: leynos/shared-actions/.github/actions/generate-coverage@3e21549e6c0408ab39c692fd46ab25e14cbc5071
         env:
           # A coverage build is a measurement: no -Zthreads and no mold.
           RUSTFLAGS: -D warnings
@@ -71,7 +71,7 @@ jobs:
           with-ratchet: 'true'
       - name: Upload coverage data to CodeScene
         if: github.ref == 'refs/heads/main'
-        uses: leynos/shared-actions/.github/actions/upload-codescene-coverage@20f4777cfc7619634408ce15b3761ec1f244d7ef
+        uses: leynos/shared-actions/.github/actions/upload-codescene-coverage@3e21549e6c0408ab39c692fd46ab25e14cbc5071
         with:
           path: lcov.info
           format: lcov

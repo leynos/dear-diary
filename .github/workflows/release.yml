@@ -49,7 +49,7 @@ jobs:
           "${{ steps.setup-python.outputs.python-path }}" --version
           uv run scripts/release_support.py verify-version
       - name: Setup Rust
-        uses: leynos/shared-actions/.github/actions/setup-rust@20f4777cfc7619634408ce15b3761ec1f244d7ef
+        uses: leynos/shared-actions/.github/actions/setup-rust@3e21549e6c0408ab39c692fd46ab25e14cbc5071
         with:
           expect-cache: any
           install-mold: 'true'
@@ -82,7 +82,7 @@ jobs:
           echo "metric=release_build_complete target=${{ matrix.target }} os=${{ matrix.os }} arch=${{ matrix.arch }}"
       - name: Stage release artefacts
         id: stage
-        uses: leynos/shared-actions/.github/actions/stage-release-artefacts@20f4777cfc7619634408ce15b3761ec1f244d7ef
+        uses: leynos/shared-actions/.github/actions/stage-release-artefacts@3e21549e6c0408ab39c692fd46ab25e14cbc5071
         with:
           config-file: .github/release-staging.toml
           target: ${{ matrix.key }}
