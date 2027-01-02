@@ -38,7 +38,7 @@ jobs:
           chmod +x "${binary}"
       - name: Stage release artefacts
         id: stage
-        uses: leynos/shared-actions/.github/actions/stage-release-artefacts@20f4777cfc7619634408ce15b3761ec1f244d7ef
+        uses: leynos/shared-actions/.github/actions/stage-release-artefacts@3e21549e6c0408ab39c692fd46ab25e14cbc5071
         with:
           config-file: .github/release-staging.toml
           target: linux-x86_64
