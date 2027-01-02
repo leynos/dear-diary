@@ -45,7 +45,7 @@ jobs:
       - name: Script tests
         run: make test-scripts
       - name: Install Whitaker
-        uses: leynos/shared-actions/.github/actions/install-whitaker@0eabb6bc07148981de5da395e30cd78d83f5c7c2
+        uses: leynos/shared-actions/.github/actions/install-whitaker@66f936f1cafbddc24cb19587aebdc7f4c8dbd555
       - name: Install the YAML lint tools
         uses: leynos/shared-actions/.github/actions/install-yaml-lint@20f4777cfc7619634408ce15b3761ec1f244d7ef
       - name: Lint
